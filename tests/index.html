@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Engine tests</title>
+    <style>
+      body {
+        font: 16px/1.5 system-ui, sans-serif;
+        margin: 2rem auto;
+        max-width: 60rem;
+        padding: 0 1rem;
+      }
+      li::marker {
+        content: attr(data-mark) '  ';
+      }
+      .fail {
+        color: #b3261e;
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Engine tests</h1>
+    <p id="summary">Running…</p>
+    <ul id="results"></ul>
+    <script src="../js/engine.js"></script>
+    <script src="fixtures.js"></script>
+    <script src="tests.js"></script>
+  </body>
+</html>

@@ -1,0 +1,5 @@
+# Built by scripts/build.py: the whole page in one file
+/nfl-playoff-picture.html
+
+.claude/
+__pycache__/
