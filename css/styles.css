@@ -95,7 +95,7 @@ header .in {
   gap: 10px 32px;
   align-items: end;
   justify-content: space-between;
-  padding-block: 22px 18px;
+  padding-block: 22px 10px;
 }
 #status {
   font-size: 15px;
@@ -112,6 +112,27 @@ header .in {
 }
 #refresh:disabled {
   opacity: 0.6;
+}
+header .tabs {
+  justify-content: start;
+  gap: 0 28px;
+  padding-block: 0;
+}
+.tabs a {
+  padding: 8px 0 6px;
+  border-bottom: 5px solid transparent;
+  color: #fff;
+  font: 700 21px/1.4 var(--num);
+  text-decoration: none;
+}
+.tabs a:hover {
+  border-color: #ffffff80;
+}
+.tabs [aria-current] {
+  border-color: var(--flag);
+}
+header :focus-visible {
+  outline-color: #fff;
 }
 .field {
   position: relative;
@@ -553,6 +574,71 @@ select {
   flex: 1 1 120px;
 }
 
+/* ---------- Power index ---------- */
+#plead {
+  margin-top: 4px;
+}
+.halves {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 34px;
+  align-items: start;
+  margin-top: 14px;
+}
+.power col.pl {
+  width: 40px;
+}
+.power col.n {
+  width: 60px;
+}
+.power thead .l {
+  text-align: left;
+}
+.power tbody td:not(.pl, .ix) {
+  font-weight: 500;
+}
+.power td small {
+  color: var(--mute);
+  font-weight: 500;
+}
+.power .pl {
+  font-weight: 800;
+}
+.power .mine > * {
+  background: color-mix(in srgb, var(--flag) 24%, var(--bg));
+}
+.power .mine th {
+  border-radius: 4px;
+}
+.ix div {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  gap: 6px;
+  align-items: center;
+  padding-right: 8px;
+}
+.ix b {
+  font-weight: 800;
+}
+.ix i {
+  height: 14px;
+  position: relative;
+  background: linear-gradient(var(--mute) 0 0) no-repeat 50% / 1px 100%;
+}
+.ix i::before {
+  content: '';
+  position: absolute;
+  inset-block: 2px;
+  left: calc(50% + var(--from));
+  width: var(--len);
+  background: var(--heat);
+  border-radius: 0 3px 3px 0;
+}
+.ix.neg i::before {
+  background: var(--mute);
+  border-radius: 3px 0 0 3px;
+}
+
 /* ---------- What each game is worth ---------- */
 .swing {
   background: var(--soft);
@@ -678,7 +764,7 @@ footer {
 }
 footer .in {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
   gap: 20px 40px;
   font-size: 15px;
 }
@@ -718,6 +804,14 @@ footer h3 {
   }
   .games {
     max-width: 560px;
+  }
+  .halves {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .halves table + table thead {
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 @media (max-width: 700px) {
@@ -784,5 +878,22 @@ footer h3 {
   }
   .chip button {
     min-height: 40px;
+  }
+  .power col.pl {
+    width: 32px;
+  }
+  .power col.t {
+    width: 88px;
+  }
+  .power col.n {
+    width: 49px;
+  }
+  .ix div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+    padding: 0 4px;
+  }
+  .ix i {
+    height: 10px;
   }
 }

@@ -8,6 +8,7 @@
     addGame,
     seedConf,
     rateTeams,
+    powerIndex,
     homeWinProb,
     createSim,
     METRICS,
@@ -50,6 +51,7 @@
     rat,
     now,
     rec,
+    power,
     notice = '',
     undos = [];
   const st = {
@@ -83,6 +85,11 @@
   };
   const byId = (id) => games.find((g) => g.id === id);
   const T = (i) => TEAMS[i];
+  const nth = (n) => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+  const signed = (x) => {
+    const r = Math.abs(x).toFixed(1);
+    return r === '0.0' ? r : (x > 0 ? '+' : '−') + r;
+  };
   const lum = (h) => {
     const [r, g, b] = [0, 2, 4].map((i) => {
       const v = parseInt(h.substr(i, 2), 16) / 255;
@@ -292,6 +299,27 @@
       }
     now = [];
     for (const c of [0, 1]) seedConf(S, c, 16, () => 0.5).forEach((t, i) => (now[t] = i + 1));
+    rankPower();
+  }
+  // The power index with everyone's places, and their places before the latest week's results
+  function rankPower() {
+    const order = (x) => TEAMS.map((t) => t.id).sort((a, b) => x[b] - x[a]),
+      places = (x) => order(x).reduce((p, t, i) => ((p[t] = i + 1), p), []),
+      week = (g) => (g.type === 3 ? 18 : 0) + g.week;
+    const done = games.filter((g) => g.st === 2).sort((a, b) => week(a) - week(b)),
+      before = done.filter((g) => week(g) < week(done[done.length - 1]));
+    const p = powerIndex(done);
+    power = {
+      ...p,
+      any: done.length > 0,
+      order: order(p.index),
+      place: places(p.index),
+      offPlace: places(p.off),
+      defPlace: places(p.def),
+      hardest: places(p.schedule),
+      was: before.length ? places(powerIndex(before).index) : null,
+      since: before.length ? wkName(wkKey(before[before.length - 1])).toLowerCase() : '',
+    };
   }
   const record = (i) => rec[i][0] + '-' + rec[i][1] + (rec[i][2] ? '-' + rec[i][2] : '');
   const time = (d, o) => new Date(d).toLocaleString([], o);
@@ -442,7 +470,7 @@
         .map(
           (t, i) =>
             (cut && i === 7 ? `<tr class="line" aria-hidden="true"><td colspan="${cols.length + 2}"></td></tr>` : '') +
-            `<tr class="${t === st.team && st.mode === 'team' ? 'sel' : ''}"><th scope="row"><div class="tm"><button class="star" data-star="${t}" aria-pressed="${st.mine.includes(t)}" aria-label="My teams: ${T(t).name}">${st.mine.includes(t) ? '★' : '☆'}</button><button class="name" data-team="${t}" data-rec="${record(t)}" data-tip="${T(t).name}${rat ? `: rated ${rat[t] >= 0 ? '+' : '−'}${Math.abs(rat[t]).toFixed(1)} points against an average team` : ''}. Click to see which games matter to them.">${tag(t)}<span><b>${T(t).name}</b><small>${record(t)}</small></span></button></div></th><td class="now${now[t] < 8 ? ' in7' : ''}">${now[t]}</td>` +
+            `<tr class="${t === st.team && st.mode === 'team' ? 'sel' : ''}"><th scope="row"><div class="tm"><button class="star" data-star="${t}" aria-pressed="${st.mine.includes(t)}" aria-label="My teams: ${T(t).name}">${st.mine.includes(t) ? '★' : '☆'}</button><button class="name" data-team="${t}" data-rec="${record(t)}" data-tip="${T(t).name}${power.any ? `: ${nth(power.place[t])} in the power index at ${signed(power.index[t])}` : ''}. Click to see which games matter to them.">${tag(t)}<span><b>${T(t).name}</b><small>${record(t)}</small></span></button></div></th><td class="now${now[t] < 8 ? ' in7' : ''}">${now[t]}</td>` +
             cols
               .map((c) => {
                 if (!cur) return `<td class="${c.grp}${c.gap ? ' gap' : ''}"></td>`;
@@ -529,6 +557,42 @@
         .map((t) => `<option value="${t.id}">${t.name}</option>`)
         .join('');
     }
+  }
+  function drawPower() {
+    const P = power,
+      name = (t) => T(t).name;
+    if (!P.any) {
+      $('plead').textContent = 'The ranking starts once the first game of the season is final.';
+      return;
+    }
+    const [a, b] = P.order,
+      pts = (t) => P.index[t].toFixed(1);
+    $('plead').textContent =
+      pts(a) === pts(b)
+        ? `The ${name(a)} and ${name(b)} are level at the top, both ${pts(a)} points a game better than an average team.`
+        : `The ${name(a)} have played the best so far, ${pts(a)} points a game better than an average team. The ${name(b)} are next at ${pts(b)}.`;
+    const top = Math.max(...P.index.map(Math.abs));
+    const row = (t) => {
+      const v = P.index[t],
+        up = P.was ? P.was[t] - P.place[t] : 0,
+        part = (x, place, tip) => `<td data-tip="${name(t)}: ${tip}">${signed(x)}<small>${nth(place)}</small></td>`;
+      return (
+        `<tr class="${st.mine.includes(t) ? 'mine' : ''}"><td class="pl"${up ? ` data-tip="${name(t)}: ${up > 0 ? 'up' : 'down'} ${Math.abs(up)} since ${P.since}"` : ''}>${P.place[t]}${up ? `<small>${up > 0 ? '▲' : '▼'}${Math.abs(up)}</small>` : ''}</td>` +
+        `<th scope="row"><button class="name" data-team="${t}" data-rec="${record(t)}" data-tip="See which games matter to the ${name(t)}">${tag(t)}<span><b>${name(t)}</b><small>${record(t)}</small></span></button></th>` +
+        `<td class="ix${v < 0 ? ' neg' : ''}" style="--from:${(Math.min(0, v / top) * 50).toFixed(1)}%;--len:${(Math.abs(v / top) * 50).toFixed(1)}%" data-tip="${name(t)}: ${Math.abs(v).toFixed(1)} points a game ${v < 0 ? 'worse' : 'better'} than an average team"><div><b>${signed(v)}</b><i></i></div></td>` +
+        part(P.off[t], P.offPlace[t], `offense ${nth(P.offPlace[t])} of 32`) +
+        part(P.def[t], P.defPlace[t], `defense ${nth(P.defPlace[t])} of 32`) +
+        part(P.schedule[t], P.hardest[t], `${nth(P.hardest[t])} hardest schedule so far`) +
+        '</tr>'
+      );
+    };
+    const half = (ids) =>
+      `<table><colgroup><col class="pl"><col class="t"><col><col class="n"><col class="n"><col class="n"></colgroup><thead><tr><th scope="col">Rank</th><th scope="col" class="l">Team</th><th scope="col">Index</th><th scope="col">Offense</th><th scope="col">Defense</th><th scope="col">Schedule</th></tr></thead><tbody>${ids.map(row).join('')}</tbody></table>`;
+    $('ptable').innerHTML = half(P.order.slice(0, 16)) + half(P.order.slice(16));
+    $('pnote').textContent =
+      (P.was ? `Arrows show places moved since ${P.since}. ` : '') +
+      (st.mine.length ? 'Your starred teams are highlighted. ' : '') +
+      'Tap a team to see which games matter to it.';
   }
   const opt = (v, l, on) =>
     `<option value="${esc(v)}"${String(v) === String(on) ? ' selected' : ''}>${esc(l)}</option>`;
@@ -669,6 +733,7 @@
     drawIfs();
     drawTable();
     drawGames();
+    drawPower();
     drawSwing();
     seg(
       $('odds'),
@@ -690,6 +755,32 @@
       if (n) n.focus({ preventScroll: true });
     }
   }
+
+  /* ---------- Tabs: the address ends in #power-index while that one is open, so it can be linked to ---------- */
+  let tab = '';
+  function openTab(t) {
+    tab = t;
+    $('v-odds').hidden = t !== 'odds';
+    $('v-power').hidden = t !== 'power';
+    for (const a of $('tabs').children)
+      if (a.dataset.tab === t) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+  }
+  function goTab(t) {
+    if (t === tab) return;
+    try {
+      history.pushState(null, '', document.querySelector(`[data-tab="${t}"]`).hash);
+    } catch {}
+    openTab(t);
+  }
+  const tabInAddress = () => openTab(location.hash === '#power-index' ? 'power' : 'odds');
+  window.addEventListener('hashchange', tabInAddress);
+  $('tabs').addEventListener('click', (e) => {
+    const a = e.target.closest('a');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    goTab(a.dataset.tab);
+  });
 
   /* ---------- Events ---------- */
   document.addEventListener('click', (e) => {
@@ -721,9 +812,14 @@
       st.mode = 'team';
       all = false;
       draw();
+      const switched = tab !== 'odds';
+      if (switched) {
+        goTab('odds');
+        if ($('steam')) $('steam').focus({ preventScroll: true });
+      }
       $('ask').scrollIntoView({
         block: 'start',
-        behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
+        behavior: switched || matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth',
       });
     } else if (b.id === 'more') {
       all = !all;
@@ -838,6 +934,7 @@
   /* ---------- Start ---------- */
   // Once the regular season is over, title odds are the interesting question
   if (!games.some((g) => g.type === 2 && g.st < 2)) st.metric = 'champ';
+  tabInAddress();
   prune();
   standings();
   draw();

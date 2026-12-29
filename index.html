@@ -23,98 +23,150 @@
           <button id="refresh">Refresh scores</button>
         </div>
       </div>
+      <nav class="band" aria-label="Pages">
+        <div class="in tabs" id="tabs">
+          <a href="#playoff-odds" data-tab="odds" aria-current="page">Playoff odds</a>
+          <a href="#power-index" data-tab="power">Power index</a>
+        </div>
+      </nav>
       <div class="field" id="field" aria-hidden="true"></div>
     </header>
 
-    <section id="ifs" class="band" aria-label="What-ifs">
-      <div class="in">
-        <div class="row">
-          <h2>What-ifs</h2>
-          <div class="row scroll" id="chips"></div>
-          <div class="act"><button id="undo">Undo</button><button id="clear">Clear</button></div>
-        </div>
-        <div class="row scroll" id="moves" aria-live="polite"></div>
-      </div>
-      <div id="bar"></div>
-    </section>
-
-    <main class="band">
-      <div class="in two">
-        <section aria-label="Playoff chances">
-          <div class="tools">
-            <div class="seg" id="conf"></div>
-            <div class="seg" id="divs"></div>
-            <div class="seg" id="color" hidden></div>
-            <div class="seg phone" id="cols"></div>
+    <div id="v-odds">
+      <section id="ifs" class="band" aria-label="What-ifs">
+        <div class="in">
+          <div class="row">
+            <h2>What-ifs</h2>
+            <div class="row scroll" id="chips"></div>
+            <div class="act"><button id="undo">Undo</button><button id="clear">Clear</button></div>
           </div>
-          <div id="table"></div>
-          <p class="note" id="tnote"></p>
-        </section>
-        <section class="games" aria-label="Games">
-          <h2>Pick a winner</h2>
-          <div class="wk">
-            <button class="btn" id="prev" aria-label="Previous week">←</button
-            ><select id="week" aria-label="Week"></select
-            ><button class="btn" id="next" aria-label="Next week">→</button>
-          </div>
-          <div id="list"></div>
-          <div class="runs">
-            <select id="runteam" aria-label="Team for a run"></select
-            ><button class="btn" id="winout">Wins out</button><button class="btn" id="loseout">Loses out</button>
-          </div>
-        </section>
-      </div>
-    </main>
+          <div class="row scroll" id="moves" aria-live="polite"></div>
+        </div>
+        <div id="bar"></div>
+      </section>
 
-    <section class="swing band">
-      <div class="in">
-        <div class="tools" style="justify-content: space-between">
-          <h2>What each game is worth</h2>
-          <div class="seg" id="mode"></div>
+      <main class="band">
+        <div class="in two">
+          <section aria-label="Playoff chances">
+            <div class="tools">
+              <div class="seg" id="conf"></div>
+              <div class="seg" id="divs"></div>
+              <div class="seg" id="color" hidden></div>
+              <div class="seg phone" id="cols"></div>
+            </div>
+            <div id="table"></div>
+            <p class="note" id="tnote"></p>
+          </section>
+          <section class="games" aria-label="Games">
+            <h2>Pick a winner</h2>
+            <div class="wk">
+              <button class="btn" id="prev" aria-label="Previous week">←</button
+              ><select id="week" aria-label="Week"></select
+              ><button class="btn" id="next" aria-label="Next week">→</button>
+            </div>
+            <div id="list"></div>
+            <div class="runs">
+              <select id="runteam" aria-label="Team for a run"></select
+              ><button class="btn" id="winout">Wins out</button><button class="btn" id="loseout">Loses out</button>
+            </div>
+          </section>
         </div>
-        <p class="ask" id="ask"></p>
-        <p id="lead"></p>
-        <div class="rows" id="rows"></div>
-        <p class="note" id="snote"></p>
-      </div>
-    </section>
+      </main>
 
-    <footer class="band">
-      <div class="in">
-        <h2>How the numbers work</h2>
-        <div>
-          <h3>Simulated seasons</h3>
-          <p>
-            Finished games are fixed. Everything left is played out 40,000 times, then seeded with the NFL's own tiebreakers
-            and run through the bracket. A dash means it never happened in those runs, which is not quite the same as
-            officially eliminated.
-          </p>
+      <section class="swing band">
+        <div class="in">
+          <div class="tools" style="justify-content: space-between">
+            <h2>What each game is worth</h2>
+            <div class="seg" id="mode"></div>
+          </div>
+          <p class="ask" id="ask"></p>
+          <p id="lead"></p>
+          <div class="rows" id="rows"></div>
+          <p class="note" id="snote"></p>
         </div>
-        <div>
-          <h3>Game odds</h3>
-          <p>
-            Each team gets a point rating from this season's margins and betting spreads. A game with a posted spread uses
-            the spread; the rest use ratings plus 1.7 points for home field. Games in progress use the score and clock. Or
-            treat every game as even:
-          </p>
-          <div class="seg" id="odds" style="width: max-content; margin-top: 10px"></div>
+      </section>
+
+      <footer class="band">
+        <div class="in">
+          <h2>How the numbers work</h2>
+          <div>
+            <h3>Simulated seasons</h3>
+            <p>
+              Finished games are fixed. Everything left is played out 40,000 times, then seeded with the NFL's own tiebreakers
+              and run through the bracket. A dash means it never happened in those runs, which is not quite the same as
+              officially eliminated.
+            </p>
+          </div>
+          <div>
+            <h3>Game odds</h3>
+            <p>
+              Each team gets a point rating from this season's margins and betting spreads, separate from the power index. A
+              game with a posted spread uses the spread; the rest use ratings plus 1.7 points for home field. Games in
+              progress use the score and clock. Or treat every game as even:
+            </p>
+            <div class="seg" id="odds" style="width: max-content; margin-top: 10px"></div>
+          </div>
+          <div>
+            <h3>What it leaves out</h3>
+            <p>
+              Injuries after the spreads were posted, starters resting in week 18, and the effect of a what-if on how good a
+              team looks. The net-touchdowns tiebreaker is skipped, and ties that get that far are a coin toss.
+            </p>
+          </div>
+          <div>
+            <h3>How it was checked</h3>
+            <p>
+              The seeding code reproduces ESPN's final order, 1 to 16, for both conferences in every season from 2020 to 2025.
+              Ratings built from results alone picked 64% of winners over the last three weeks of those seasons.
+            </p>
+          </div>
         </div>
-        <div>
-          <h3>What it leaves out</h3>
-          <p>
-            Injuries after the spreads were posted, starters resting in week 18, and the effect of a what-if on how good a
-            team looks. The net-touchdowns tiebreaker is skipped, and ties that get that far are a coin toss.
-          </p>
+      </footer>
+    </div>
+
+    <div id="v-power" hidden>
+      <main class="power band" id="power">
+        <div class="in">
+          <h2>Power index</h2>
+          <p id="plead"></p>
+          <div class="halves" id="ptable"></div>
+          <p class="note" id="pnote"></p>
         </div>
-        <div>
-          <h3>How it was checked</h3>
-          <p>
-            The seeding code reproduces ESPN's final order, 1 to 16, for both conferences in every season from 2020 to 2025.
-            Ratings built from results alone picked 64% of winners over the last three weeks of those seasons.
-          </p>
+      </main>
+
+      <footer class="band">
+        <div class="in">
+          <h2>How the index works</h2>
+          <div>
+            <h3>What counts</h3>
+            <p>
+              Final scores only: points scored and allowed, adjusted for opponents and home field. Every game counts
+              equally, and winning margins are capped at 24. Short records are pulled toward average.
+            </p>
+          </div>
+          <div>
+            <h3>How to read it</h3>
+            <p>
+              The index is points a game better or worse than an average team. Offense and defense add up to it, and plus is
+              good for both. Schedule is the average index of the opponents played so far, 1st being the hardest.
+            </p>
+          </div>
+          <div>
+            <h3>Index and odds</h3>
+            <p>
+              The two can disagree, because the playoff odds also count betting spreads. What-ifs don't change the index.
+            </p>
+          </div>
+          <div>
+            <h3>How it was checked</h3>
+            <p>
+              Going week by week through the 2020 to 2025 seasons, it picked 65% of winners from week 9 on. Gaps of a point or
+              two mean little.
+            </p>
+          </div>
         </div>
-      </div>
-    </footer>
+      </footer>
+    </div>
     <div id="tip" hidden></div>
 
     <script src="js/engine.js"></script>

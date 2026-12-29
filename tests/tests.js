@@ -1,8 +1,10 @@
 /* Open tests/index.html in a browser to run these. Nothing to install. */
 (() => {
   'use strict';
-  const { TEAMS, NT, parseScoreboard, newStand, addGame, seedConf, rateTeams, homeWinProb, createSim, METRICS, hits, split } =
-    Engine;
+  const {
+    TEAMS, NT, parseScoreboard, newStand, addGame, seedConf, rateTeams, powerIndex, homeWinProb, createSim, METRICS, hits,
+    split,
+  } = Engine;
   const id = Object.fromEntries(TEAMS.map((t) => [t.abbr, t.id]));
   const abbr = (list) => list.map((t) => TEAMS[t].abbr).join(' ');
 
@@ -110,6 +112,57 @@
     const share = right / games;
     check(share > 0.6 && loss / games < Math.log(2), `${share.toFixed(3)} right, log loss ${(loss / games).toFixed(3)}`);
     return `${games} games, ${(100 * share).toFixed(0)}% right, log loss ${(loss / games).toFixed(3)} against 0.693`;
+  });
+
+  const same = (a, b) => a.every((x, i) => near(x, b[i]));
+  const final = (h, a, hs, as, neutral = true) => ({ type: 2, week: 1, h, a, hs, as, st: 2, line: null, neutral });
+
+  test('The power index is offense plus defense, and an average team is zero', () => {
+    for (const { year } of SEASONS) {
+      const p = powerIndex(season(year));
+      check(p.index.every((x, i) => near(x, p.off[i] + p.def[i])), `${year}: parts do not add up`);
+      check(near(p.index.reduce((sum, x) => sum + x, 0), 0), `${year}: average is not zero`);
+    }
+    check(powerIndex([]).index.every((x) => x === 0), 'no results should mean no index');
+  });
+
+  test('The power index counts final scores only', () => {
+    const games = season(2025, 12), p = powerIndex(games);
+    const spreads = games.map((g) => ({ ...g, line: 20 }));
+    const live = games.map((g) => (g.st ? g : { ...g, st: 1, hs: 40, as: 0, left: 0.1 }));
+    check(same(p.index, powerIndex(spreads).index), 'betting spreads changed it');
+    check(same(p.index, powerIndex(live).index), 'games in progress changed it');
+    check(same(p.index, powerIndex(games.slice().reverse()).index), 'the order of the games changed it');
+  });
+
+  test('The power index credits tougher opponents and road wins, and caps blowouts', () => {
+    // Team 0 routs four teams and team 1 loses to them all. Then 2 beats 0 and 3 beats 1 by the same score.
+    const past = [4, 5, 6, 7].flatMap((t) => [final(0, t, 30, 10), final(1, t, 10, 30)]);
+    const p = powerIndex([...past, final(2, 0, 24, 20), final(3, 1, 24, 20)]);
+    check(p.index[2] > p.index[3] + 1, `${p.index[2].toFixed(2)} for beating the best, ${p.index[3].toFixed(2)} for the worst`);
+    check(p.schedule[2] > p.schedule[3], 'schedule strength');
+    const road = powerIndex([final(0, 1, 20, 24, false), final(2, 3, 24, 20, false)]);
+    check(road.index[1] > road.index[2], 'a road win should count for more than a home win');
+    check(same(powerIndex([final(0, 1, 27, 3)]).index, powerIndex([final(0, 1, 59, 3)]).index), 'margins past 24 changed it');
+  });
+
+  test('The power index picks winners from week 9 on, 2020 to 2025', () => {
+    let games = 0, right = 0, loss = 0;
+    for (const { year } of SEASONS) {
+      const full = season(year);
+      for (let week = 9; week <= (year === 2020 ? 17 : 18); week++) {
+        const { index } = powerIndex(full.filter((g) => g.week < week));
+        for (const g of full.filter((g) => g.week === week && g.hs !== g.as)) {
+          const p = homeWinProb({ ...g, st: 0 }, index, false), won = g.hs > g.as;
+          games++;
+          right += p > 0.5 === won;
+          loss -= Math.log(won ? p : 1 - p);
+        }
+      }
+    }
+    const share = right / games;
+    check(share > 0.62 && loss / games < 0.64, `${share.toFixed(3)} right, log loss ${(loss / games).toFixed(3)}`);
+    return `${games} games, ${(100 * share).toFixed(1)}% right, log loss ${(loss / games).toFixed(3)} against 0.693`;
   });
 
   test('ESPN responses are read correctly', () => {

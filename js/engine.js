@@ -356,6 +356,45 @@ const Engine = (() => {
     const mean = r.reduce((s, x) => s + x, 0) / NT;
     return r.map((x) => x - mean);
   }
+
+  /* ---------- Power index ----------
+   How well each team has played, from final scores only: no spreads, no live games, every game counted equally.
+   Offense is points scored above what an average team would score against the same defenses, defense is points held
+   below, and the index is their sum: points better than an average team on a neutral field. The winner's score is
+   trimmed so no margin tops 24, and each side starts from a few average games so that short records are not extreme. */
+  function powerIndex(games) {
+    const index = new Float64Array(NT),
+      off = new Float64Array(NT),
+      def = new Float64Array(NT),
+      schedule = new Float64Array(NT),
+      played = new Float64Array(NT);
+    const done = games.filter((g) => g.st === 2);
+    if (!done.length) return { index, off, def, schedule, played };
+    const sides = []; // [team, opponent, points scored]
+    for (const g of done) {
+      const edge = g.neutral ? 0 : HFA / 2;
+      sides.push([g.h, g.a, Math.min(g.hs, g.as + 24) - edge], [g.a, g.h, Math.min(g.as, g.hs + 24) + edge]);
+      played[g.h]++;
+      played[g.a]++;
+    }
+    const avg = sides.reduce((sum, x) => sum + x[2], 0) / sides.length;
+    for (let it = 0; it < 100; it++) {
+      const o = new Float64Array(NT),
+        d = new Float64Array(NT);
+      for (const [t, opp, pts] of sides) o[t] += pts - avg + def[opp];
+      for (let i = 0; i < NT; i++) off[i] = o[i] / (played[i] + 5);
+      for (const [t, opp, pts] of sides) d[opp] += avg + off[t] - pts;
+      for (let i = 0; i < NT; i++) def[i] = d[i] / (played[i] + 9);
+    }
+    for (const x of [off, def]) {
+      const mean = x.reduce((sum, v) => sum + v, 0) / NT;
+      for (let i = 0; i < NT; i++) x[i] -= mean;
+    }
+    for (let i = 0; i < NT; i++) index[i] = off[i] + def[i];
+    // schedule: the average index of the opponents played so far
+    for (const [t, opp] of sides) schedule[t] += index[opp] / played[t];
+    return { index, off, def, schedule, played };
+  }
   function ncdf(z) {
     const t = 1 / (1 + 0.2316419 * Math.abs(z)),
       d = 0.3989423 * Math.exp((-z * z) / 2);
@@ -584,6 +623,7 @@ const Engine = (() => {
     addGame,
     seedConf,
     rateTeams,
+    powerIndex,
     homeWinProb,
     createSim,
     METRICS,
