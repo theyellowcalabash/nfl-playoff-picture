@@ -2,8 +2,8 @@
 (() => {
   'use strict';
   const {
-    TEAMS, NT, parseScoreboard, newStand, addGame, seedConf, rateTeams, powerIndex, homeWinProb, createSim, METRICS, hits,
-    split,
+    TEAMS, NT, parseScoreboard, newStand, addGame, seedConf, currentGame, rateTeams, powerIndex, homeWinProb, createSim,
+    METRICS, hits, split,
   } = Engine;
   const id = Object.fromEntries(TEAMS.map((t) => [t.abbr, t.id]));
   const abbr = (list) => list.map((t) => TEAMS[t].abbr).join(' ');
@@ -163,6 +163,29 @@
     const share = right / games;
     check(share > 0.62 && loss / games < 0.64, `${share.toFixed(3)} right, log loss ${(loss / games).toFixed(3)}`);
     return `${games} games, ${(100 * share).toFixed(1)}% right, log loss ${(loss / games).toFixed(3)} against 0.693`;
+  });
+
+  test('The game list follows the current week', () => {
+    const game = (type, week, date, st) => ({ type, week, date, st });
+    const at = (games, time) => {
+      const g = currentGame(games, Date.parse(time));
+      return `${g.type}-${g.week}`;
+    };
+    const expect = (got, want, when) => check(got === want, `${when}: expected ${want}, got ${got}`);
+    // Week 16 ends on Monday night, December 28. Week 17 starts on Thursday, December 31.
+    const season = (...st) => [
+      game(2, 18, '2027-01-10T05:00Z', st[3]), game(2, 17, '2027-01-05T01:15Z', st[2]),
+      game(2, 17, '2027-01-01T01:15Z', st[1]), game(2, 16, '2026-12-29T01:15Z', st[0]),
+    ];
+    expect(at(season(1, 0, 0, 0), '2026-12-29T03:00Z'), '2-16', 'Monday night game in progress');
+    expect(at(season(2, 0, 0, 0), '2026-12-29T05:00Z'), '2-17', 'Monday night game final');
+    expect(at(season(2, 2, 0, 0), '2027-01-02T04:00Z'), '2-17', 'Friday of week 17');
+    expect(at(season(1, 0, 0, 0), '2027-01-02T04:00Z'), '2-17', 'Friday of week 17, scores saved on Monday');
+    expect(at(season(1, 0, 0, 0), '2027-01-06T04:00Z'), '2-18', 'Wednesday of week 18, scores saved in week 16');
+    expect(at(season(2, 2, 2, 2), '2027-01-11T12:00Z'), '2-18', 'regular season over');
+    const playoffs = [...season(2, 2, 2, 2), game(3, 1, '2027-01-16T21:30Z', 0)];
+    expect(at(playoffs, '2027-01-11T12:00Z'), '3-1', 'wild card games scheduled');
+    expect(at(playoffs, '2027-03-01T12:00Z'), '3-1', 'nothing left to play');
   });
 
   test('ESPN responses are read correctly', () => {

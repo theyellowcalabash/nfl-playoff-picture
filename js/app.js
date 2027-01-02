@@ -7,6 +7,7 @@
     newStand,
     addGame,
     seedConf,
+    currentGame,
     rateTeams,
     powerIndex,
     homeWinProb,
@@ -61,7 +62,7 @@
     cols: 'seeds',
     color: 'chance',
     even: false,
-    week: '',
+    week: '', // the week picked in the game list, or '' to follow the current week
     mine: [],
     ifs: [],
     mode: 'team',
@@ -500,17 +501,16 @@
           .map(wkKey),
       ),
     ];
-    if (!keys.includes(st.week)) {
-      const g = games.filter((g) => g.st < 2).sort((a, b) => Date.parse(a.date) - Date.parse(b.date))[0];
-      st.week = g ? wkKey(g) : keys[keys.length - 1];
-    }
+    const current = wkKey(currentGame(games, Date.now()));
+    if (!keys.includes(st.week) || st.week === current) st.week = '';
+    const week = st.week || current;
     $('week').innerHTML = keys
       .map((k) => {
         const l = games.filter((g) => wkKey(g) === k && g.st < 2).length;
-        return `<option value="${k}"${k === st.week ? ' selected' : ''}>${wkName(k)}${l ? `, ${l} to play` : ', final'}</option>`;
+        return `<option value="${k}"${k === week ? ' selected' : ''}>${wkName(k)}${l ? `, ${l} to play` : ', final'}</option>`;
       })
       .join('');
-    const i = keys.indexOf(st.week);
+    const i = keys.indexOf(week);
     $('prev').disabled = i < 1;
     $('next').disabled = i > keys.length - 2;
     $('prev').dataset.k = keys[i - 1];
@@ -519,7 +519,7 @@
       rt = rat || rateTeams(games);
     let last = '';
     const L = games
-      .filter((g) => wkKey(g) === st.week)
+      .filter((g) => wkKey(g) === week)
       .sort(
         (a, b) => (b.st === 1) - (a.st === 1) || (a.st === 2) - (b.st === 2) || Date.parse(a.date) - Date.parse(b.date),
       );

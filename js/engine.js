@@ -329,6 +329,17 @@ const Engine = (() => {
     return order;
   }
 
+  /* ---------- Current week ----------
+   Returns a game from the week to show first: the next game to finish, or the season's last game when none is left.
+   A game that kicked off over 12 hours ago counts as over even without a final score, so saved results that are out of
+   date do not hold the page on an old week. */
+  function currentGame(games, time) {
+    const open = games.filter((g) => g.st < 2 && Date.parse(g.date) > time - 12 * 3600e3);
+    return open.length
+      ? open.reduce((a, b) => (Date.parse(b.date) < Date.parse(a.date) ? b : a))
+      : games.reduce((a, b) => ((b.type - a.type || b.week - a.week) > 0 ? b : a));
+  }
+
   /* ---------- Team ratings ----------
    Least squares on point margins (blowouts trimmed) with betting spreads as a much sharper observation. */
   const HFA = 1.7,
@@ -622,6 +633,7 @@ const Engine = (() => {
     newStand,
     addGame,
     seedConf,
+    currentGame,
     rateTeams,
     powerIndex,
     homeWinProb,
